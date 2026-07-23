@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: qr-generator
+    staticPublishPath: ./
+    buildCommand: ""
+    startCommand: ""
+    envVars:
+      - key: NODE_ENV
+        value: production

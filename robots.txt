@@ -1,0 +1,3 @@
+# QR Generator
+User-agent: *
+Allow: /

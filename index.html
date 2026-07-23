@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>React QR Generator</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      button, input { font: inherit; }
+      .app-shell {
+        max-width: 1100px; margin: 0 auto; min-height: 100vh; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2rem; padding: 2rem 1.25rem; align-items: center;
+      }
+      .panel, .preview-card {
+        background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,0.12); border-radius: 24px; padding: 2rem; box-shadow: 0 18px 42px rgba(0,0,0,0.28);
+      }
+      .eyebrow { margin: 0 0 0.5rem; color: #8b5cf6; text-transform: uppercase; letter-spacing: 0.24em; font-size: 0.78rem; }
+      h1 { margin: 0 0 0.6rem; font-size: 2rem; }
+      .subtitle { margin: 0 0 1rem; color: #cbd5e1; }
+      .field { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
+      .field span { font-weight: 600; }
+      .field input[type='text'], .field input[type='file'] { width: 100%; padding: 0.8rem 0.95rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: #1e293b; color: white; }
+      .field input[type='range'] { width: 100%; }
+      .toggle-row { display: flex; gap: 0.75rem; }
+      .toggle { flex: 1; border: 1px solid rgba(255,255,255,0.15); background: #1e293b; color: white; padding: 0.75rem 0.9rem; border-radius: 999px; cursor: pointer; }
+      .toggle.active { background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%); border-color: transparent; }
+      .actions { margin-top: 1.25rem; }
+      .primary { border: 0; background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%); color: white; padding: 0.85rem 1.1rem; border-radius: 999px; cursor: pointer; font-weight: 700; }
+      .preview-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
+      .preview-title { margin: 0; font-weight: 700; }
+      .preview-box { width: min(100%, 360px); aspect-ratio: 1; border-radius: 20px; background: white; display: grid; place-items: center; padding: 1rem; }
+      .preview-box img { width: 100%; height: 100%; object-fit: contain; }
+      .placeholder { color: #0f172a; text-align: center; padding: 1rem; }
+      .status { margin: 0; text-align: center; color: #cbd5e1; }
+      @media (max-width: 900px) { .app-shell { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.0/build/qrcode.min.js"></script>
+
+    <script type="text/babel">
+      const { useEffect, useMemo, useState } = React;
+      const defaultValue = 'https://example.com';
+
+      function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+      }
+
+      function App() {
+        const [text, setText] = useState(defaultValue);
+        const [size, setSize] = useState(280);
+        const [includeLogo, setIncludeLogo] = useState(true);
+        const [logoUrl, setLogoUrl] = useState('');
+        const [qrDataUrl, setQrDataUrl] = useState('');
+        const [status, setStatus] = useState('Generating your QR code...');
+
+        const previewLabel = useMemo(() => includeLogo ? 'QR with logo' : 'QR without logo', [includeLogo]);
+
+        useEffect(() => {
+          let cancelled = false;
+
+          async function renderQr() {
+            setStatus('Generating your QR code...');
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+
+            await QRCode.toCanvas(canvas, text || defaultValue, {
+              margin: 2,
+              width: size,
+              color: { dark: '#111827', light: '#ffffff' },
+            });
+
+            if (includeLogo && logoUrl) {
+              const logo = await loadImage(logoUrl);
+              const ctx = canvas.getContext('2d');
+              const logoSize = size * 0.24;
+              const x = (size - logoSize) / 2;
+              const y = (size - logoSize) / 2;
+
+              ctx.save();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(size / 2, size / 2, logoSize / 2 + 10, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.drawImage(logo, x, y, logoSize, logoSize);
+              ctx.restore();
+            }
+
+            if (!cancelled) {
+              setQrDataUrl(canvas.toDataURL('image/png'));
+              setStatus('Ready to download');
+            }
+          }
+
+          renderQr().catch(() => {
+            if (!cancelled) setStatus('Unable to generate QR code. Please try another value.');
+          });
+
+          return () => { cancelled = true; };
+        }, [text, size, includeLogo, logoUrl]);
+
+        function handleLogoUpload(event) {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => setLogoUrl(reader.result);
+          reader.readAsDataURL(file);
+        }
+
+        function downloadQr() {
+          if (!qrDataUrl) return;
+          const link = document.createElement('a');
+          link.href = qrDataUrl;
+          link.download = 'qr-code.png';
+          link.click();
+        }
+
+        return (
+          <div className="app-shell">
+            <div className="panel">
+              <p className="eyebrow">React QR Studio</p>
+              <h1>Generate a QR code in seconds</h1>
+              <p className="subtitle">Create a code with or without a logo and download it instantly.</p>
+
+              <label className="field">
+                <span>QR content</span>
+                <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Enter text or URL" />
+              </label>
+
+              <div className="field">
+                <span>Logo mode</span>
+                <div className="toggle-row">
+                  <button type="button" className={includeLogo ? 'toggle active' : 'toggle'} onClick={() => setIncludeLogo(true)}>With logo</button>
+                  <button type="button" className={!includeLogo ? 'toggle active' : 'toggle'} onClick={() => setIncludeLogo(false)}>Without logo</button>
+                </div>
+              </div>
+
+              {includeLogo && (
+                <label className="field">
+                  <span>Upload logo</span>
+                  <input type="file" accept="image/*" onChange={handleLogoUpload} />
+                </label>
+              )}
+
+              <label className="field">
+                <span>Size: {size}px</span>
+                <input type="range" min="160" max="420" step="10" value={size} onChange={(event) => setSize(Number(event.target.value))} />
+              </label>
+
+              <div className="actions">
+                <button type="button" className="primary" onClick={downloadQr}>Download PNG</button>
+              </div>
+            </div>
+
+            <div className="preview-card">
+              <p className="preview-title">{previewLabel}</p>
+              <div className="preview-box">
+                {qrDataUrl ? <img src={qrDataUrl} alt="Generated QR code" /> : <div className="placeholder">{status}</div>}
+              </div>
+              <p className="status">{status}</p>
+            </div>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>

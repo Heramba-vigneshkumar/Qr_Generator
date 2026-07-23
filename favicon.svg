@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Background -->
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c3aed;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ec4899;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#f97316;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Outer square -->
+  <rect width="64" height="64" rx="14" fill="url(#grad1)"/>
+  
+  <!-- Middle white square -->
+  <rect x="10" y="10" width="44" height="44" rx="10" fill="#ffffff"/>
+  
+  <!-- Inner gradient square -->
+  <rect x="18" y="18" width="28" height="28" rx="8" fill="url(#grad2)"/>
+  
+  <!-- Center accent -->
+  <circle cx="32" cy="32" r="6" fill="#ffffff" opacity="0.9"/>
+</svg>
+

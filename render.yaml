@@ -1,8 +1,9 @@
 services:
   - type: web
     name: qr-generator
+    runtime: static
+    buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
-    buildCommand: npm install && npm run build
     envVars:
       - key: NODE_ENV
         value: production
